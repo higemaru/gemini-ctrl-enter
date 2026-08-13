@@ -4,43 +4,84 @@
  * Released under the Zero-Clause BSD License (0BSD).
  * https://opensource.org/licenses/0BSD
  */
- 'use strict';
+'use strict';
+
+// console.log('[gemini-ctrl-enter] loaded on', location.hostname);
 
 function handleGlobalKeydown(e) {
     // Enterキー以外、または日本語入力中（isComposing）は何もしない
     if (e.key !== 'Enter' || e.isComposing) return;
 
-    // Gemini / Claude のチャットの入力欄かどうか判定。それ以外は何もしない
+    // 対象サイトの入力欄かどうか判定。それ以外は何もしない
     // 入力欄が動的生成で、document.querySelector() だと見つからないことがあるので、
     // イベント発生時にチェックするように変更
     // Gemini: ql-editor / Claude: ProseMirror
-    const isTargetInput = (e.target.tagName === "DIV" &&
+    const isGeminiOrClaudeInput = (e.target.tagName === "DIV" &&
                            (e.target.classList.contains("ql-editor") ||
                             e.target.classList.contains("ProseMirror")) &&
                            e.target.contentEditable === "true");
-    if (!isTargetInput) return;
+
+    // NotebookLM: contenteditable な div または textarea 全般
+    const isNotebookLMInput = (e.target.contentEditable === "true" ||
+                               e.target.tagName === "TEXTAREA");
+
+    if (!isGeminiOrClaudeInput && !isNotebookLMInput) return;
 
     // キー判定
     const isCtrlEnter = (e.ctrlKey || e.metaKey);
     const isOnlyEnter = !isCtrlEnter && !e.shiftKey;
 
-    if (isCtrlEnter) {
-        // Ctrl/Cmd + Enter の場合は、元々の Enter (送信) の挙動にする
-        e.preventDefault(); // イベント発生しても、ブラウザの挙動をキャンセル
+    // ==========================================
+    // 1. Gemini / Claude の場合の処理
+    // ==========================================
+    if (isGeminiOrClaudeInput) {
+        if (isCtrlEnter) {
+            // Ctrl/Cmd + Enter の場合は、元々の Enter (送信) の挙動にする
+            e.preventDefault(); // イベント発生しても、ブラウザの挙動をキャンセル
 
-        const newEvent = new KeyboardEvent("keydown", {
-            key: "Enter",
-            code: "Enter",
-            bubbles: true,
-            cancelable: true,
-            shiftKey: false,
-            ctrlKey: false,
-            metaKey: false
-        });
-        e.target.dispatchEvent(newEvent);
-    } else if (isOnlyEnter) {
-        // Enter だけの場合は改行する
-        e.stopImmediatePropagation(); // イベントの伝播を即時停止→テキストエリア本来の挙動になる
+            const newEvent = new KeyboardEvent("keydown", {
+                key: "Enter",
+                code: "Enter",
+                bubbles: true,
+                cancelable: true,
+                shiftKey: false,
+                ctrlKey: false,
+                metaKey: false
+            });
+            e.target.dispatchEvent(newEvent);
+        } else if (isOnlyEnter) {
+            // Enter だけの場合は改行する
+            e.stopImmediatePropagation(); // イベントの伝播を即時停止→テキストエリア本来の挙動になる
+        }
+    }
+
+    // ==========================================
+    // 2. NotebookLM の場合の処理
+    // ==========================================
+    else if (isNotebookLMInput) {
+        if (isCtrlEnter) {
+            e.preventDefault();
+            e.stopImmediatePropagation(); // NotebookLMは完全に止めてボタンクリックに回す
+
+            // ボタンを特定して強制クリック
+            let sendButton = e.target.closest('form')?.querySelector('button[type="submit"]') ||
+                             document.querySelector('button.submit-button') ||
+                             document.querySelector('button[aria-label="送信"]');
+
+            if (sendButton) {
+                sendButton.removeAttribute('disabled');
+                sendButton.disabled = false;
+
+                const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true, view: window });
+                sendButton.dispatchEvent(clickEvent);
+            } else {
+                const form = e.target.closest('form');
+                if (form) form.requestSubmit();
+            }
+        } else if (isOnlyEnter) {
+            // 送信を止めて改行にする
+            e.stopImmediatePropagation();
+        }
     }
 }
 
