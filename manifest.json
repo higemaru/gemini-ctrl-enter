@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "gemini-ctrl-enter",
     "description": "Gemini /Claude の Enter を送信ではなく改行に、送信は Ctrl/Cmd+Enter に変更",
-    "version": "0.15",
+    "version": "0.16",
     "browser_specific_settings": {
         "gecko": {
             "id": "gemini-ctrl-enter@haro.jp",

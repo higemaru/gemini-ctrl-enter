@@ -1,12 +1,10 @@
-/**
+ /**
  * @license
  * Copyright (C) 2026 by KAWABATA, Kazumichi
  * Released under the Zero-Clause BSD License (0BSD).
  * https://opensource.org/licenses/0BSD
  */
 'use strict';
-
-// console.log('[gemini-ctrl-enter] loaded on', location.hostname);
 
 function handleGlobalKeydown(e) {
     // Enterキー以外、または日本語入力中（isComposing）は何もしない
@@ -15,26 +13,31 @@ function handleGlobalKeydown(e) {
     // 対象サイトの入力欄かどうか判定。それ以外は何もしない
     // 入力欄が動的生成で、document.querySelector() だと見つからないことがあるので、
     // イベント発生時にチェックするように変更
-    // Gemini: ql-editor / Claude: ProseMirror
-    const isGeminiOrClaudeInput = (e.target.tagName === "DIV" &&
-                           (e.target.classList.contains("ql-editor") ||
-                            e.target.classList.contains("ProseMirror")) &&
+
+    // Gemini: ql-editor (合成イベントで送信が効く)
+    const isGeminiInput = (e.target.tagName === "DIV" &&
+                           e.target.classList.contains("ql-editor") &&
                            e.target.contentEditable === "true");
 
-    // NotebookLM: contenteditable な div または textarea 全般
+    // Claude: ProseMirror (合成イベントが効かなくなったため、送信ボタンを直接クリックする)
+    const isClaudeInput = (e.target.tagName === "DIV" &&
+                           e.target.classList.contains("ProseMirror") &&
+                           e.target.contentEditable === "true");
+
+    // Notebook: contenteditable な div または textarea 全般
     const isNotebookLMInput = (e.target.contentEditable === "true" ||
                                e.target.tagName === "TEXTAREA");
 
-    if (!isGeminiOrClaudeInput && !isNotebookLMInput) return;
+    if (!isGeminiInput && !isClaudeInput && !isNotebookLMInput) return;
 
     // キー判定
     const isCtrlEnter = (e.ctrlKey || e.metaKey);
     const isOnlyEnter = !isCtrlEnter && !e.shiftKey;
 
     // ==========================================
-    // 1. Gemini / Claude の場合の処理
+    // 1. Gemini の場合の処理
     // ==========================================
-    if (isGeminiOrClaudeInput) {
+    if (isGeminiInput) {
         if (isCtrlEnter) {
             // Ctrl/Cmd + Enter の場合は、元々の Enter (送信) の挙動にする
             e.preventDefault(); // イベント発生しても、ブラウザの挙動をキャンセル
@@ -56,7 +59,26 @@ function handleGlobalKeydown(e) {
     }
 
     // ==========================================
-    // 2. NotebookLM の場合の処理
+    // 2. Claude の場合の処理
+    // ==========================================
+    else if (isClaudeInput) {
+        if (isCtrlEnter) {
+            e.preventDefault();
+            e.stopImmediatePropagation(); // 合成イベントは効かないため、送信ボタンを直接クリックする
+
+            const sendButton = document.querySelector('button[data-testid="chat-input-send"]');
+            if (sendButton && !sendButton.disabled) {
+                const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true, view: window });
+                sendButton.dispatchEvent(clickEvent);
+            }
+        } else if (isOnlyEnter) {
+            // Enter だけの場合は改行する
+            e.stopImmediatePropagation();
+        }
+    }
+
+    // ==========================================
+    // 3. NotebookLM の場合の処理
     // ==========================================
     else if (isNotebookLMInput) {
         if (isCtrlEnter) {
