@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
     "name": "gemini-ctrl-enter",
-    "description": "Gemini / Claude / NotebookLM / ChatGPT の Enter を改行に、Ctrl/Cmd+Enter を送信に変更",
-    "version": "0.17",
+    "description": "Gemini / Claude / NotebookLM の Enter を改行に、Ctrl/Cmd+Enter を送信に変更",
+    "version": "0.18",
     "browser_specific_settings": {
         "gecko": {
             "id": "gemini-ctrl-enter@haro.jp",
@@ -17,9 +17,7 @@
         "matches": [
             "https://gemini.google.com/*",
             "https://claude.ai/*",
-            "https://notebook.google.com/*",
-            "https://chatgpt.com/*",
-            "https://chat.openai.com/*"
+            "https://notebook.google.com/*"
         ],
         "js": ["content-script.js"],
         "run_at": "document_idle"

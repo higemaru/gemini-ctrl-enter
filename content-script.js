@@ -15,18 +15,12 @@ function handleGlobalKeydown(e) {
 
     const isClaudeInput = (e.target.tagName === "DIV" &&
                            e.target.classList.contains("ProseMirror") &&
-                           e.target.contentEditable === "true" &&
-                           e.target.id !== "prompt-textarea");
-
-    const isChatGPTInput = (e.target.tagName === "DIV" &&
-                            e.target.id === "prompt-textarea" &&
-                            e.target.classList.contains("ProseMirror") &&
-                            e.target.contentEditable === "true");
+                           e.target.contentEditable === "true");
 
     const isNotebookLMInput = (e.target.contentEditable === "true" ||
                                e.target.tagName === "TEXTAREA");
 
-    if (!isGeminiInput && !isClaudeInput && !isChatGPTInput && !isNotebookLMInput) return;
+    if (!isGeminiInput && !isClaudeInput && !isNotebookLMInput) return;
 
     const isCtrlEnter = (e.ctrlKey || e.metaKey);
     const isOnlyEnter = !isCtrlEnter && !e.shiftKey;
@@ -47,49 +41,6 @@ function handleGlobalKeydown(e) {
             e.target.dispatchEvent(newEvent);
         } else if (isOnlyEnter) {
             e.stopImmediatePropagation();
-        }
-    }
-
-    else if (isChatGPTInput) {
-        if (isCtrlEnter) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-
-            const sendButton =
-                document.querySelector('button[data-testid="send-button"]') ||
-                document.querySelector('#composer-submit-button') ||
-                document.querySelector('button[aria-label="Send prompt"]') ||
-                document.querySelector('button[aria-label="送信"]');
-
-            if (sendButton &&
-                !sendButton.disabled &&
-                sendButton.getAttribute("aria-disabled") !== "true") {
-                sendButton.click();
-            }
-        } else if (isOnlyEnter) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-
-            const selection = window.getSelection();
-            if (!selection || !selection.rangeCount) return;
-
-            const range = selection.getRangeAt(0);
-            const br = document.createElement('br');
-
-            range.deleteContents();
-            range.insertNode(br);
-
-            range.setStartAfter(br);
-            range.collapse(true);
-
-            selection.removeAllRanges();
-            selection.addRange(range);
-
-            e.target.dispatchEvent(new InputEvent('input', {
-                bubbles: true,
-                inputType: 'insertLineBreak',
-                data: null
-            }));
         }
     }
 
@@ -141,21 +92,5 @@ function handleGlobalKeydown(e) {
     }
 }
 
-// ChatGPTはwindowのcapture段階で先に処理する
-window.addEventListener('keydown', function(e) {
-    if (e.key !== 'Enter' || e.isComposing) return;
-
-    const target = e.target;
-    const isChatGPTInput =
-        target?.tagName === "DIV" &&
-        target?.id === "prompt-textarea" &&
-        target?.classList.contains("ProseMirror") &&
-        target?.contentEditable === "true";
-
-    if (!isChatGPTInput) return;
-
-    handleGlobalKeydown(e);
-}, true);
-
-// その他のサイトは従来どおりdocumentのcaptureで処理
+// documentのcapture段階で処理する
 document.addEventListener('keydown', handleGlobalKeydown, {capture: true});
